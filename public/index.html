@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101312">
+  <title>AITOWN — Townsville Command</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./town.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#town"><span class="brand-mark">A</span><span><b>AITOWN</b><small>TOWNSVILLE COMMAND</small></span></a>
+      <div class="workspace-label">TOWN COMMAND</div>
+      <nav id="nav">
+        <button class="nav-item" data-page="town"><span>◉</span> Town Island</button>
+        <button class="nav-item" data-page="calendar"><span>▦</span> Master Calendar</button>
+        <button class="nav-item" data-page="school"><span>✦</span> Campus</button>
+        <button class="nav-item" data-page="dashboard"><span>◫</span> Overview</button>
+        <button class="nav-item" data-page="customers"><span>♙</span> Customers</button>
+        <button class="nav-item" data-page="quotes"><span>▤</span> Quotes</button>
+        <button class="nav-item" data-page="jobs"><span>▦</span> Jobs & schedule</button>
+        <button class="nav-item" data-page="payments"><span>＄</span> Payments</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="status-dot"></div><div><b>Town systems online</b><small>Local-first · AUD · en-AU</small></div></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="crumb">AITOWN <span>/</span> <b id="crumb-title">Town Island</b></div><div class="top-right"><button class="button secondary sandbox-toggle" id="sandbox-toggle">2-Week Test Drive</button><span class="local-badge" id="mode-badge"><i></i> Live records</span><span class="avatar">A</span></div></header>
+      <section class="content" id="content"></section>
+    </main>
+  </div>
+  <dialog id="editor"><form id="editor-form" method="dialog"><div class="modal-head"><div><div class="eyebrow" id="modal-eyebrow">NEW RECORD</div><h2 id="modal-title">Create</h2></div><button type="button" class="icon-button" id="modal-close" aria-label="Close">×</button></div><div id="form-fields" class="form-fields"></div><div id="form-error" class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="button secondary" id="modal-cancel">Cancel</button><button type="submit" class="button primary" id="modal-submit">Save record</button></div></form></dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="drawer-root"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
+
