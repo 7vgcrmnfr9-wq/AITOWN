@@ -8,8 +8,10 @@
     "start:lan": "node server.mjs --lan",
     "test": "node test/api.test.mjs",
     "test:sim": "node test/sim.test.mjs",
-    "build": "vite build"
+    "build": "vite build",
+    "test:icloud": "node test/icloud-sync.test.mjs"
   },
-  "devDependencies": { "vite": "^6.0.0" }
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
 }
-

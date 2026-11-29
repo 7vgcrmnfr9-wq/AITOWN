@@ -44,6 +44,38 @@ async function writeDb(db) {
   }
 }
 
+function icalEscape(value) { return String(value ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
+function calendarEntry(record, collection) {
+  if (collection === 'jobs' && (!record.date || !record.time)) return null;
+  if (collection === 'classes' && !record.date) return null;
+  if (collection === 'homework' && !record.date) return null;
+  const day = String(record.date).replaceAll('-', '');
+  const startTime = collection === 'jobs' ? record.time : record.startTime;
+  const allDay = collection === 'homework' || !startTime;
+  const start = allDay ? `DTSTART;VALUE=DATE:${day}` : `DTSTART;TZID=Australia/Brisbane:${day}T${startTime.replace(':', '')}00`;
+  const endTime = collection === 'jobs' ? (record.endTime || `${String((Number(startTime.slice(0, 2)) + 1) % 24).padStart(2, '0')}:${startTime.slice(3, 5)}`) : record.endTime;
+  const end = allDay ? `DTEND;VALUE=DATE:${new Date(new Date(`${record.date}T00:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '')}` : endTime ? `DTEND;TZID=Australia/Brisbane:${day}T${endTime.replace(':', '')}00` : '';
+  const summary = collection === 'jobs' ? `Wash job: ${record.title}` : collection === 'classes' ? `Class: ${record.title}` : `Homework: ${record.title}`;
+  const uid = `${record.id}@aitown.local`;
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AITOWN//Townsville Command//EN','BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,start,end,`SUMMARY:${icalEscape(summary)}`,`DESCRIPTION:${icalEscape(record.notes || '')}`,`END:VEVENT`,'END:VCALENDAR'].filter(Boolean);
+  return { uid, ics: lines.join('\r\n') };
+}
+async function syncCalendarRecord(record, collection) {
+  const baseUrl = process.env.ICLOUD_CALENDAR_URL;
+  const username = process.env.ICLOUD_USERNAME;
+  const password = process.env.ICLOUD_APP_PASSWORD;
+  const event = calendarEntry(record, collection);
+  if (!event) return { status: 'not_scheduled' };
+  if (!baseUrl || !username || !password) return { status: 'not_configured' };
+  const parsed = new URL(baseUrl);
+  if (parsed.protocol !== 'https:' || !(parsed.hostname === 'caldav.icloud.com' || /^p\d+-caldav\.icloud\.com$/.test(parsed.hostname))) throw new Error('iCloud CalDAV URL must use an iCloud HTTPS calendar host.');
+  const target = new URL(`${encodeURIComponent(event.uid)}.ics`, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
+  const auth = Buffer.from(`${username}:${password}`).toString('base64');
+  const response = await fetch(target, { method: 'PUT', headers: { authorization: `Basic ${auth}`, 'content-type': 'text/calendar; charset=utf-8' }, body: event.ics, signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error(`iCloud Calendar returned HTTP ${response.status}.`);
+  return { status: 'synced', uid: event.uid };
+}
+
 function send(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -130,7 +162,8 @@ async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] !== 'api') return false;
   const db = await readDb();
-  if (parts.length === 1 && req.method === 'GET') return send(res, 200, db), true;
+  if (parts[1] === 'integration' && req.method === 'GET') return send(res, 200, { icloudConfigured: Boolean(process.env.ICLOUD_CALENDAR_URL && process.env.ICLOUD_USERNAME && process.env.ICLOUD_APP_PASSWORD) }), true;
+  if (parts.length === 1 && req.method === 'GET') return send(res, 200, { ...db, integrations: { icloud: Boolean(process.env.ICLOUD_CALENDAR_URL && process.env.ICLOUD_USERNAME && process.env.ICLOUD_APP_PASSWORD) } }), true;
   const collection = parts[1];
   if (!collections.includes(collection)) return send(res, 404, { error: 'Not found.' }), true;
   const id = parts[2];
@@ -160,6 +193,11 @@ async function api(req, res, url) {
     const record = validate(collection, input, db);
     db[collection].push(record);
     await writeDb(db);
+    if (['jobs', 'classes', 'homework'].includes(collection)) {
+      try { record.calendarSync = await syncCalendarRecord(record, collection); }
+      catch (error) { record.calendarSync = { status: 'error', message: error.message }; }
+      await writeDb(db);
+    }
     return send(res, 201, record), true;
   }
   if (id && req.method === 'PUT') {
@@ -168,6 +206,12 @@ async function api(req, res, url) {
     const record = validate(collection, await bodyJson(req), db, db[collection][index]);
     db[collection][index] = record;
     await writeDb(db);
+    if (['jobs', 'classes', 'homework'].includes(collection)) {
+      try { record.calendarSync = await syncCalendarRecord(record, collection); }
+      catch (error) { record.calendarSync = { status: 'error', message: error.message }; }
+      db[collection][index] = record;
+      await writeDb(db);
+    }
     return send(res, 200, record), true;
   }
   if (id && req.method === 'DELETE') {

@@ -36,6 +36,10 @@ npm run build
 
 The simulation suite runs 30 iterations of the Australian CRM and school-record invariants. `npm run build` uses Vite and is also run by the GitHub Pages workflow. This workspace had no cached Vite package and no registry access during implementation, so the local Vite build could not be installed or run; CI will install it from the package manifest.
 
+## iCloud Calendar sync
+
+The local server can push dated jobs, school classes, and homework deadlines to iCloud Calendar through CalDAV. The ignored local `.env` is prefilled with the connected writable calendar URL and account login. Set `ICLOUD_APP_PASSWORD` there to an Apple app-specific password, then restart the server. Keep the password in `.env`; do not paste it into chat or commit it. For another checkout, copy `.env.example` and provide all three values. The Calendar page shows whether sync is configured. Static GitHub Pages cannot run this private credential bridge.
+
 ## Deployment
 
 The GitHub Pages workflow in `.github/workflows/deploy.yml` builds `public/` with the `/AITOWN/` base path and deploys `dist/`. Enable GitHub Pages with **GitHub Actions** as its build source in repository settings. The repo can also be imported into Vercel or Netlify; the supplied config publishes the same static build. Static hosting uses browser-local storage; the Node API and JSON file are available only when running the local server.
@@ -53,3 +57,6 @@ The local `main` commit is ready and `origin` points at the requested empty repo
 ```sh
 git push -u origin main
 ```
+## iCloud Calendar sync
+
+Copy `.env.example` to `.env` (already excluded from Git) and set the writable iCloud CalDAV collection URL, account email, and an Apple app-specific password. New scheduled wash jobs, classes, and homework deadlines are then written to that calendar from the Node server. The connected iCloud account exposed one writable calendar in this session; this integration uses the iCloud CalDAV bridge and never stores the app-specific password in the browser. Static-only GitHub Pages mode cannot run the private CalDAV bridge.

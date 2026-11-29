@@ -26,6 +26,10 @@ try {
   const initial = await api('/api');
   assert.equal(initial.status, 200);
   assert.deepEqual(initial.body.customers, []);
+  assert.equal(initial.body.integrations.icloud, false);
+  const classResult = await api('/api/classes', 'POST', { title: 'Maths block', date: '2026-12-01', startTime: '09:00', endTime: '10:00' });
+  assert.equal(classResult.status, 201);
+  assert.equal(classResult.body.calendarSync.status, 'not_configured');
 
   const customerResult = await api('/api/customers', 'POST', { name: 'Test Customer', address: '1 Test Street, Brisbane QLD 4000' });
   assert.equal(customerResult.status, 201);
