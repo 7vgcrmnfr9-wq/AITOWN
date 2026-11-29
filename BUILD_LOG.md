@@ -76,3 +76,8 @@ Each iteration re-ran an API workflow with a new customer/quote/job/payment/clas
 - Added optional user profile context to each villager agent and a server-side iCloud CalDAV bridge for dated jobs, classes, and homework. The writable calendar was discovered read-only; no sample events were written. App-specific password remains unset in ignored `.env`.
 
 - Added a mocked CalDAV integration test for create/update idempotency and Australia/Brisbane event times. The first run caught iCloud's `p191-caldav.icloud.com` host pattern; validation now accepts Apple shard hosts and the suite passes without contacting iCloud.
+
+## Publication update
+
+- The initial GitHub connector content write returned 403, but the authenticated Git remote later accepted the push. Pushed commits through `88780b9` to `origin/main`; verified the repository README through the GitHub read API.
+- The Apple app-specific password remains unset locally, so CalDAV stays disabled until the user adds it to ignored `.env`.
