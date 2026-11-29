@@ -12,6 +12,9 @@ let sandboxDb = null;
 let sandboxDay = 0;
 let cityZoom=1;
 let materialProposal=[];
+let prospects=[];
+let prospectQuery='';
+let prospectState='All states';
 let selectedVillager = null;
 const villagers = [
   {name:'Blake',role:'Quote & Sales Closer',village:'Pressure Wash Village',emoji:'🧑🏽‍💼',color:'#ff9f5a',prompt:'Draft a clear, friendly Australian pressure-washing quote or follow-up.'},
@@ -47,6 +50,7 @@ async function refresh() {
     if (sandboxMode) throw error;
     state = localRead();
   }
+  if(!prospects.length){try{const response=await fetch('./prospects.tsv');if(response.ok){const rows=(await response.text()).trim().split(/\r?\n/);prospects=rows.map((line,i)=>{const [rawState,area,name,phone,website,focus,source='']=line.split('|');const state=rawState.replace(/^\uFEFF/,'');const tags=[...new Set((focus||'').split(';').map(x=>x.trim()).filter(Boolean))];const services=['Pressure cleaning',...tags.filter(x=>!/^pressure cleaning$/i.test(x))].join(' · ');return {id:`AU-${String(i+1).padStart(3,'0')}`,state,area,name,phone,website,focus:tags.join(', '),services,tags,source:source||({QLD:'https://neatjob.com.au/cleaners-in-queensland/pressure-cleaning',NSW:'https://neatjob.com.au/cleaners-in-new-south-wales/pressure-cleaning',VIC:'https://neatjob.com.au/cleaners-in-victoria/pressure-cleaning',WA:'https://neatjob.com.au/cleaners-in-western-australia/pressure-cleaning'}[state]||'https://www.neatjob.com.au/cleaners/pressure-cleaning')};});}}catch{}}
   render();
 }
 function pageHeading(title, subtitle, action, label = '+ New') {
@@ -95,8 +99,18 @@ function renderPayments() {
   const outstanding = state.jobs.filter(j => balanceFor(j) > 0);
   return `${pageHeading('Payments', 'Record deposits and payments against scheduled jobs.', outstanding.length ? 'payments' : null, '+ Record payment')}<div class="metrics">${metric('Payments recorded', aud.format(state.payments.reduce((s, p) => s + p.amount, 0)), `${state.payments.length} transactions`, '＄')}${metric('Outstanding', aud.format(state.jobs.reduce((s, j) => s + balanceFor(j), 0)), 'Across all jobs', '◌')}${metric('Jobs with balance', outstanding.length, 'Ready for payment', '▦')}${metric('Customers', state.customers.length, 'In your records', '♙')}</div><div class="panel-heading" style="margin-top:25px"><h3>Payment history</h3></div>${table(['Job / customer', 'Date', 'Method', 'Amount', 'Notes'], rows, 'No payments have been recorded yet.')}`;
 }
+function renderProspects(){
+  const shortlist=new Set(JSON.parse(localStorage.getItem('aitown-prospect-shortlist')||'[]'));
+  const states=['All states','QLD','NSW','VIC','WA'].filter(s=>s==='All states'||prospects.some(p=>p.state===s));
+  const visible=prospects.filter(p=>(prospectState==='All states'||p.state===prospectState)&&(prospectFilter!=='shortlist'||shortlist.has(p.id))&&(`${p.name} ${p.area} ${p.state} ${p.services}`.toLowerCase().includes(prospectQuery.toLowerCase())));
+  const serviceCounts={};for(const p of prospects)for(const tag of p.tags||[])serviceCounts[tag]=(serviceCounts[tag]||0)+1;
+  const tags=Object.entries(serviceCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const cards=visible.map(p=>`<article class="prospect-card"><div class="prospect-card-top"><span class="prospect-state">${esc(p.area||p.state)}, ${esc(p.state)}</span><button class="prospect-save ${shortlist.has(p.id)?'saved':''}" data-prospect-save="${esc(p.id)}" aria-label="${shortlist.has(p.id)?'Remove from':'Save to'} shortlist">${shortlist.has(p.id)?'★':'☆'}</button></div><h3>${esc(p.name)}</h3><p>${esc(p.services||'Pressure cleaning · Exterior property care')}</p><div class="prospect-contact">${p.phone?`<a href="tel:${esc(p.phone.replaceAll(' ',''))}">${esc(p.phone)}</a>`:''}${p.website?`<a href="${esc(p.website.startsWith('http')?p.website:`https://${p.website}`)}" target="_blank" rel="noopener">Website ↗</a>`:''}</div><div class="prospect-actions"><a href="${esc(p.source)}" target="_blank" rel="noopener">Directory source</a><button class="link-button" data-prospect-customer="${esc(p.id)}">Add to customers</button></div></article>`).join('');
+  return `${pageHeading('Search · Wash businesses','A sourced Australian prospect directory, with Queensland first. These are research leads, not existing customers.',null)}<div class="prospect-summary"><div><b>${prospects.length}</b><span>business listings reviewed</span></div><div><b>${visible.length}</b><span>matching this search</span></div><div><b>${shortlist.size}</b><span>saved to your shortlist</span></div><div class="prospect-insight"><b>What they offer</b><span>${tags.map(([tag,n])=>`${esc(tag)} (${n})`).join(' · ')||'Pressure cleaning and exterior services'}</span></div></div><p class="prospect-method">Service descriptions are concise directory summaries; the source link opens the original listing. Contact availability varies by listing, so verify current details on the business website before reaching out.</p><div class="prospect-toolbar"><input class="search" id="prospect-query" placeholder="Search businesses, services or area…" value="${esc(prospectQuery)}"><select id="prospect-state">${states.map(s=>`<option ${prospectState===s?'selected':''}>${esc(s)}</option>`).join('')}</select><button class="button secondary" data-prospect-filter="shortlist">${prospectFilter==='shortlist'?'Show all':'Shortlist only'}</button></div><div class="prospect-grid">${cards||empty('No businesses match this search.','⌕')}</div>`;
+}
+let prospectFilter='all';
 function render() {
-  const meta = { town: ['Town Island', renderTown], calendar: ['Mayor Cleo · Master Calendar', renderCalendar], school: ['Campus & homework', renderSchool], dashboard: ['Overview', renderDashboard], customers: ['Customers', renderCustomers], quotes: ['Quotes', renderQuotes], jobs: ['Jobs & schedule', renderJobs], payments: ['Payments', renderPayments] }[activePage];
+  const meta = { town: ['Town Island', renderTown], search: ['Search · Wash businesses', renderProspects], calendar: ['Mayor Cleo · Master Calendar', renderCalendar], school: ['Campus & homework', renderSchool], dashboard: ['Overview', renderDashboard], customers: ['Customers', renderCustomers], quotes: ['Quotes', renderQuotes], jobs: ['Jobs & schedule', renderJobs], payments: ['Payments', renderPayments] }[activePage];
   content.classList.toggle('city-content',activePage==='town');
   document.title = `${meta[0]} — AITOWN Townsville Village`;
   document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === activePage));
@@ -199,6 +213,7 @@ function renderTown(){
     <button class="city-building city-campus" data-page="school"><b>🏫</b><span>Campus</span><small>Nova & Atlas · Study</small></button>
     <button class="city-building city-cafe" data-page="dashboard"><b>☕</b><span>Villager Café</span><small>Town Bulletin</small></button>
     <button class="city-building city-customer-office" data-page="customers"><b>🏘️</b><span>Neighborhood</span><small>Customers</small></button>
+    <button class="city-building city-search" data-page="search"><b>🔎</b><span>Search</span><small>Australian wash businesses</small></button>
     <button class="city-person" data-town="profile"><span>${persona.emoji}</span><i>${esc(persona.name)}</i></button>
     ${villagers.map((v,i)=>{const [x,y]=agentSpots[i]||[18+(i*17)%70,24+(i*23)%55];return `<button class="city-agent agent-${i}" style="left:${x}%;top:${y}%" data-villager="${i}" title="Open ${esc(v.name)}"><span>${v.emoji}</span><i>${esc(v.name)}</i></button>`}).join('')}
     </div><div class="city-map-title"><span>✦</span><div><b>Townsville Village</b><small>${state.jobs.length} jobs · ${state.customers.length} neighbors · ${villagers.length} villagers</small></div></div><div class="city-zoom"><button data-city-zoom="in" aria-label="Zoom in">＋</button><button data-city-zoom="out" aria-label="Zoom out">−</button></div><div class="city-legend"><span>⌂ Neighborhood</span><span>♟ Villager agent</span><span>▦ Town service</span></div></div><footer class="city-dock"><div><b>Good day, ${esc(persona.name)}.</b><small>${clashes.length?esc(clashes[0]):'The village is running smoothly. Your places and people are all on the map.'}</small></div><button class="button primary" data-town="upload-material">＋ Add material for Mayor Cleo</button><button class="button secondary" data-town="add-villager">＋ Add villager</button><button class="button secondary" data-town="profile">Edit my person</button></footer></section>`;
@@ -252,6 +267,9 @@ content.addEventListener('input', event => {
     document.querySelectorAll('tbody tr').forEach(row => row.hidden = !row.textContent.toLowerCase().includes(term));
   }
 });
+content.addEventListener('input',event=>{if(event.target.id!=='prospect-query')return;prospectQuery=event.target.value;const query=prospectQuery.toLowerCase();let count=0;document.querySelectorAll('.prospect-card').forEach(card=>{const visible=card.textContent.toLowerCase().includes(query);card.hidden=!visible;if(visible)count++;});const stat=content.querySelector('.prospect-summary>div:nth-child(2) b');if(stat)stat.textContent=String(count);});
+content.addEventListener('change',event=>{if(event.target.id==='prospect-state'){prospectState=event.target.value;render();}});
+content.addEventListener('click',event=>{const save=event.target.closest('[data-prospect-save]');if(save){const saved=new Set(JSON.parse(localStorage.getItem('aitown-prospect-shortlist')||'[]'));if(saved.has(save.dataset.prospectSave))saved.delete(save.dataset.prospectSave);else saved.add(save.dataset.prospectSave);localStorage.setItem('aitown-prospect-shortlist',JSON.stringify([...saved]));if(prospectFilter==='shortlist')render();else{save.classList.toggle('saved',saved.has(save.dataset.prospectSave));save.textContent=saved.has(save.dataset.prospectSave)?'★':'☆';}return;}const filter=event.target.closest('[data-prospect-filter]');if(filter){prospectFilter=prospectFilter==='shortlist'?'all':'shortlist';render();return;}const add=event.target.closest('[data-prospect-customer]');if(add){const p=prospects.find(x=>x.id===add.dataset.prospectCustomer);if(!p)return;openEditor('customers',{name:p.name,phone:p.phone||'',email:p.email||'',address:p.address||p.area||'',notes:`Researched prospect. Services: ${p.services}. Source: ${p.source}`});}});
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(form));

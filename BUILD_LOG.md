@@ -92,3 +92,10 @@ Each iteration re-ran an API workflow with a new customer/quote/job/payment/clas
 - Production bundle attempt: `npm run build` could not start because Vite is not installed in this workspace (`vite` is not recognized); no registry install was attempted. The GitHub Actions workflow installs dependencies before building.
 - The 14-day simulation continues to run in headless API mode. Browser confirmation was a visual review of the local site, not a Playwright/WebGL test; the scene remains procedural CSS/isometric art.
 - Real iCloud writes still require the Apple app-specific password in the ignored local `.env`; no sample upload was sent to iCloud.
+
+## Search directory and document review (2026-11-29)
+
+- Cycle 36: Added the Search town building and a 200-entry Australia-wide pressure-cleaning prospect directory, ordered Queensland first (53 QLD, 47 NSW, 51 VIC, 49 WA). Listings link to their state directory or direct business source and show public website/phone details and a rough service profile.
+- Cycle 37: Verified the prospect directory renders 200 entries in the live local app and that Search is reachable from the island map. Prospects remain research-only until the user uses **Add to customers**. Parser now handles UTF-8 BOMs and removes repeated service tags.
+- Cycle 38: Reviewed the linked FranChimp PDF text for Fish Window Cleaning's 2024 US FDD, including Items 3, 5–7, 19–20 and the financial-performance caveats. Added a concise review in `FRANCHISE_REVIEW.md`; it is a US window-cleaning franchise document, so its USD figures are not Australian pressure-washing benchmarks.
+- The Search directory is based mainly on Neat Job's state directories, supplemented with business-owned contact pages. Some rows represent franchise territories or multi-service operators; source details should be checked before outreach.

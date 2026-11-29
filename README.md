@@ -23,6 +23,7 @@ Open <http://127.0.0.1:4173>. The API starts an empty record store at `data/busi
 - Six named villagers float over their workplace areas; click one to zoom the island and open their chat, study/work tools, memory panel, and prompt settings
 - Upload TXT, Markdown, CSV, ICS, text PDF, DOCX, and image material to Mayor Cleo; review proposed titles, dates, times, and categories before adding them to the calendar
 - Six built-in villagers: Blake, Maya, Sam, Professor Nova, Coach Atlas, and Mayor Cleo
+- Search building with 200 Australian pressure-cleaning business listings (Queensland first), state filters, service summaries, public contact links, source links, shortlists, and an explicit add-to-customers action
 - Villager inspector with prompt/model settings, memory panel, optional Chat Completions endpoint, offline demo responses, and a setting to include your profile across agents
 - Completion animations with jump/spin, celebratory particles, floating badges, and Web Audio chime
 - Isolated 14-day test drive with sample business and school activity plus time-warp controls
@@ -52,6 +53,14 @@ Text-like files can be scanned locally for dates without an AI key. PDF and DOCX
 The workflow in `.github/workflows/deploy.yml` builds with the `/AITOWN/` path and deploys `dist/` to GitHub Pages. Enable GitHub Pages with **GitHub Actions** as its build source. Vercel and Netlify configs are included for static deployment; local JSON persistence and CalDAV sync require the Node server.
 
 The app is pushed to [7vgcrmnfr9-wq/AITOWN](https://github.com/7vgcrmnfr9-wq/AITOWN). Current `main` includes the living town and iCloud bridge.
+
+## Search prospect directory
+
+The Search building contains 200 public business listings: 53 QLD, 47 NSW, 51 VIC, and 49 WA. The list is seeded from state pressure-cleaning directories, with several newer entries sourced from the businesses' own contact pages. Summaries reflect listed services and are intended for prospect research; contacts and coverage should be checked on the linked source before outreach. Franchise territories and multi-service companies can appear as separate local listings. Prospects remain outside CRM customer records until you explicitly choose **Add to customers**.
+
+## Franchise document review
+
+See [FRANCHISE_REVIEW.md](FRANCHISE_REVIEW.md) for the requested high-level review of Fish Window Cleaning's 2024 US disclosure document, including the cost, fee, financial-performance, and system-history caveats.
 
 ## Implementation scope
 
