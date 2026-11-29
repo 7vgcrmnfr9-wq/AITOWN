@@ -23,6 +23,7 @@ Open <http://127.0.0.1:4173>. The API starts an empty record store at `data/busi
 - Six named villagers float over their workplace areas; click one to zoom the island and open their chat, study/work tools, memory panel, and prompt settings
 - Upload TXT, Markdown, CSV, ICS, text PDF, DOCX, and image material to Mayor Cleo; review proposed titles, dates, times, and categories before adding them to the calendar
 - Six built-in villagers: Blake, Maya, Sam, Professor Nova, Coach Atlas, and Mayor Cleo
+- Six matching ChatGPT Skill packages for the built-in villagers, with individual upload ZIPs in `artifacts/chatgpt-skills/`
 - Search building with 200 Australian pressure-cleaning business listings (Queensland first), state filters, service summaries, public contact links, source links, shortlists, and an explicit add-to-customers action
 - Villager inspector with prompt/model settings, memory panel, optional Chat Completions endpoint, offline demo responses, and a setting to include your profile across agents
 - Completion animations with jump/spin, celebratory particles, floating badges, and Web Audio chime
@@ -61,6 +62,14 @@ The Search building contains 200 public business listings: 53 QLD, 47 NSW, 51 VI
 ## Franchise document review
 
 See [FRANCHISE_REVIEW.md](FRANCHISE_REVIEW.md) for the requested high-level review of Fish Window Cleaning's 2024 US disclosure document, including the cost, fee, financial-performance, and system-history caveats.
+
+## ChatGPT villager skills
+
+Six standalone `SKILL.md` packages mirror the AITOWN villagers in `.agents/skills/`. Individual ZIPs and upload instructions are in `artifacts/chatgpt-skills/`. Upload each ZIP separately from ChatGPT's Skills settings. These are reusable instructions; they do not automatically connect to this app's local records or iCloud.
+
+## Retail business models
+
+See [RETAIL_MODELS_RESEARCH.md](RETAIL_MODELS_RESEARCH.md) for the evidence-based Australian retail model review. Public sources available here support a named 92-brand benchmark and market-level success factors, not an independently researched list of 800 distinct retailers. The report records the source access limits rather than filling the gap with invented companies or claims.
 
 ## Implementation scope
 
