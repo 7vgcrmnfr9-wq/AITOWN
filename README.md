@@ -45,3 +45,11 @@ The target GitHub repository is `https://github.com/7vgcrmnfr9-wq/AITOWN`. If th
 ## Implementation scope
 
 The island is an original procedural CSS/isometric scene with animated UI sprites and no external asset dependencies. It does not currently use a Three.js/WebGL scene graph, physical villager pathfinding, or a complete multi-user/authenticated production backend. The optional browser ChatGPT connection sends prompts directly to the configured endpoint from the browser; use a backend proxy and secret manager before exposing it to other users.
+
+## Publish to the requested repository
+
+The local `main` commit is ready and `origin` points at the requested empty repository. This session could not push: outbound GitHub HTTPS was blocked by its proxy, and the connected GitHub integration denied writes with HTTP 403. In a terminal with GitHub credentials/network access, run:
+
+```sh
+git push -u origin main
+```

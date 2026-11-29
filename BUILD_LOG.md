@@ -58,3 +58,9 @@ Each iteration re-ran an API workflow with a new customer/quote/job/payment/clas
 - Cycle 28: API simulation passed empty-start, GST/AUD/date, quote idempotency, payment cap, linked-history protection, school schedule, overlap predicate, and villager payload assertions.
 - Cycle 29: API simulation passed empty-start, GST/AUD/date, quote idempotency, payment cap, linked-history protection, school schedule, overlap predicate, and villager payload assertions.
 - Cycle 30: API simulation passed empty-start, GST/AUD/date, quote idempotency, payment cap, linked-history protection, school schedule, overlap predicate, and villager payload assertions.
+
+## GitHub publication attempt
+
+- Created local `main` commit `97b9200` with the application and deployment files.
+- `git push -u origin main` could not reach GitHub because this environment's proxy refused the HTTPS connection. The connected GitHub integration also returned HTTP 403 (`Resource not accessible by integration`) when asked to create the initial README commit in the empty repository.
+- The local commit is clean and the `origin` URL is configured. Publish from a GitHub-authenticated terminal with `git push -u origin main`.
