@@ -3,37 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101312">
-  <title>AITOWN — Townsville Command</title>
+  <meta name="theme-color" content="#49a9d2">
+  <title>AITOWN — Townsville Village</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./town.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#town"><span class="brand-mark">A</span><span><b>AITOWN</b><small>TOWNSVILLE COMMAND</small></span></a>
-      <div class="workspace-label">TOWN COMMAND</div>
-      <nav id="nav">
-        <button class="nav-item" data-page="town"><span>◉</span> Town Island</button>
-        <button class="nav-item" data-page="calendar"><span>▦</span> Master Calendar</button>
-        <button class="nav-item" data-page="school"><span>✦</span> Campus</button>
-        <button class="nav-item" data-page="dashboard"><span>◫</span> Overview</button>
-        <button class="nav-item" data-page="customers"><span>♙</span> Customers</button>
-        <button class="nav-item" data-page="quotes"><span>▤</span> Quotes</button>
-        <button class="nav-item" data-page="jobs"><span>▦</span> Jobs & schedule</button>
-        <button class="nav-item" data-page="payments"><span>＄</span> Payments</button>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#town"><span class="brand-mark">A</span><span><b>AITOWN</b><small>TOWNSVILLE VILLAGE</small></span></a>
+      <nav class="town-nav" aria-label="Village places">
+        <button class="nav-item active" data-page="town">Island</button>
+        <button class="nav-item" data-page="calendar">Mayor Cleo</button>
+        <button class="nav-item" data-page="jobs">Wash HQ</button>
+        <button class="nav-item" data-page="school">Campus</button>
       </nav>
-      <div class="sidebar-bottom"><div class="status-dot"></div><div><b>Town systems online</b><small>Local-first · AUD · en-AU</small></div></div>
-    </aside>
-    <main class="main">
-      <header class="topbar"><div class="crumb">AITOWN <span>/</span> <b id="crumb-title">Town Island</b></div><div class="top-right"><button class="button secondary" id="my-character" data-town="profile">My Character</button><button class="button secondary sandbox-toggle" id="sandbox-toggle">2-Week Test Drive</button><span class="local-badge" id="mode-badge"><i></i> Live records</span><span class="avatar">A</span></div></header>
-      <section class="content" id="content"></section>
-    </main>
-  </div>
+      <div class="top-right">
+        <button class="button secondary" id="my-character" data-town="profile">My Character</button>
+        <button class="button secondary sandbox-toggle" id="sandbox-toggle">2-Week Test Drive</button>
+        <span class="local-badge" id="mode-badge"><i></i> Live village</span>
+      </div>
+    </header>
+    <section class="content city-content" id="content"></section>
+  </main>
   <dialog id="editor"><form id="editor-form" method="dialog"><div class="modal-head"><div><div class="eyebrow" id="modal-eyebrow">NEW RECORD</div><h2 id="modal-title">Create</h2></div><button type="button" class="icon-button" id="modal-close" aria-label="Close">×</button></div><div id="form-fields" class="form-fields"></div><div id="form-error" class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="button secondary" id="modal-cancel">Cancel</button><button type="submit" class="button primary" id="modal-submit">Save record</button></div></form></dialog>
-  <div id="toast" class="toast" role="status"></div>
+  <dialog id="material-dialog" class="material-dialog"><form id="material-form" method="dialog"><div class="modal-head"><div><div class="eyebrow">MAYOR CLEO · SCHEDULE DESK</div><h2>Review extracted dates</h2><p id="material-source"></p><p>Local date scan is used by default. If you add an OpenAI key in a villager inspector, uploaded material is sent to OpenAI for AI extraction.</p></div><button type="button" class="icon-button" id="material-close" aria-label="Close">×</button></div><div id="material-events" class="material-events"></div><div id="material-error" class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="button secondary" id="material-cancel">Cancel</button><button type="submit" class="button primary">Add selected to calendar</button></div></form></dialog>
+  <input id="material-input" type="file" accept=".txt,.md,.csv,.ics,.pdf,.docx,.png,.jpg,.jpeg,.webp" multiple hidden>
   <div id="drawer-root"></div>
+  <div id="toast" class="toast" role="status"></div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
-

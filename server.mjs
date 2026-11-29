@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
+import { inflateRawSync, inflateSync } from 'node:zlib';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'public');
@@ -12,7 +13,7 @@ const dbFile = path.join(dataDir, 'business-records.json');
 const legacyDbFile = path.join(dataDir, 'business.json');
 const port = Number(process.env.PORT || 4173);
 const host = process.env.ODY_HOST || (process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1');
-const collections = ['customers', 'jobs', 'quotes', 'payments', 'classes', 'homework'];
+const collections = ['customers', 'jobs', 'quotes', 'payments', 'classes', 'homework', 'events'];
 
 async function readDb() {
   await fs.mkdir(dataDir, { recursive: true });
@@ -47,15 +48,14 @@ async function writeDb(db) {
 function icalEscape(value) { return String(value ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
 function calendarEntry(record, collection) {
   if (collection === 'jobs' && (!record.date || !record.time)) return null;
-  if (collection === 'classes' && !record.date) return null;
-  if (collection === 'homework' && !record.date) return null;
+  if (['classes', 'homework', 'events'].includes(collection) && !record.date) return null;
   const day = String(record.date).replaceAll('-', '');
   const startTime = collection === 'jobs' ? record.time : record.startTime;
   const allDay = collection === 'homework' || !startTime;
   const start = allDay ? `DTSTART;VALUE=DATE:${day}` : `DTSTART;TZID=Australia/Brisbane:${day}T${startTime.replace(':', '')}00`;
   const endTime = collection === 'jobs' ? (record.endTime || `${String((Number(startTime.slice(0, 2)) + 1) % 24).padStart(2, '0')}:${startTime.slice(3, 5)}`) : record.endTime;
   const end = allDay ? `DTEND;VALUE=DATE:${new Date(new Date(`${record.date}T00:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '')}` : endTime ? `DTEND;TZID=Australia/Brisbane:${day}T${endTime.replace(':', '')}00` : '';
-  const summary = collection === 'jobs' ? `Wash job: ${record.title}` : collection === 'classes' ? `Class: ${record.title}` : `Homework: ${record.title}`;
+  const summary = collection === 'jobs' ? `Wash job: ${record.title}` : collection === 'classes' ? `Class: ${record.title}` : collection === 'homework' ? `Homework: ${record.title}` : record.title;
   const uid = `${record.id}@aitown.local`;
   const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AITOWN//Townsville Command//EN','BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,start,end,`SUMMARY:${icalEscape(summary)}`,`DESCRIPTION:${icalEscape(record.notes || '')}`,`END:VEVENT`,'END:VCALENDAR'].filter(Boolean);
   return { uid, ics: lines.join('\r\n') };
@@ -81,13 +81,68 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function bodyJson(req) {
+async function bodyJson(req, maxBytes = 1_000_000) {
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 1_000_000) throw new Error('Request body is too large.');
+    if (raw.length > maxBytes) throw new Error('Request body is too large.');
   }
   return raw ? JSON.parse(raw) : {};
+}
+
+function decodePdfLiteral(value) {
+  return value.replace(/\\([nrtbf()\\])/g, (_, c) => ({ n:'\n',r:'\r',t:'\t',b:'\b',f:'\f','(':'(',')':')','\\':'\\' })[c] || c)
+    .replace(/\\([0-7]{1,3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)));
+}
+function pdfText(bytes) {
+  const raw = bytes.toString('latin1');
+  const sources = [raw];
+  for (const match of raw.matchAll(/\/FlateDecode[\s\S]{0,100}?stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+    try { sources.push(inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1')); } catch {}
+  }
+  const found = [];
+  for (const source of sources) {
+    for (const match of source.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj/g)) found.push(decodePdfLiteral(match[1]));
+    for (const array of source.matchAll(/\[((?:\\.|[^\]])*)\]\s*TJ/g)) {
+      for (const text of array[1].matchAll(/\(((?:\\.|[^\\)])*)\)/g)) found.push(decodePdfLiteral(text[1]));
+    }
+  }
+  return found.join(' ').replace(/\s+/g, ' ').trim();
+}
+function docxText(bytes) {
+  const eocd = Buffer.from([0x50,0x4b,0x05,0x06]);
+  const end = bytes.lastIndexOf(eocd);
+  if (end < 0) throw new Error('This DOCX file is not a readable ZIP document.');
+  const count = bytes.readUInt16LE(end + 10), directoryOffset = bytes.readUInt32LE(end + 16);
+  let offset = directoryOffset, xml = '';
+  for (let i = 0; i < count; i++) {
+    if (bytes.readUInt32LE(offset) !== 0x02014b50) break;
+    const method = bytes.readUInt16LE(offset + 10), compressedSize = bytes.readUInt32LE(offset + 20);
+    const nameLength = bytes.readUInt16LE(offset + 28), extraLength = bytes.readUInt16LE(offset + 30), commentLength = bytes.readUInt16LE(offset + 32);
+    const localOffset = bytes.readUInt32LE(offset + 42), name = bytes.subarray(offset + 46, offset + 46 + nameLength).toString('utf8');
+    if (name === 'word/document.xml') {
+      const localName = bytes.readUInt16LE(localOffset + 26), localExtra = bytes.readUInt16LE(localOffset + 28);
+      const begin = localOffset + 30 + localName + localExtra, compressed = bytes.subarray(begin, begin + compressedSize);
+      xml = (method === 8 ? inflateRawSync(compressed) : compressed).toString('utf8'); break;
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  if (!xml) throw new Error('No document text was found in this DOCX file.');
+  return xml.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim();
+}
+function extractMaterialText(input) {
+  const name = String(input.fileName || '').toLowerCase();
+  const bytes = Buffer.from(String(input.data || ''), 'base64');
+  if (bytes.length > 10_000_000) throw new Error('Files must be smaller than 10 MB.');
+  if (/\.(txt|md|csv|ics)$/i.test(name)) return bytes.toString('utf8').trim();
+  if (/\.docx$/i.test(name)) return docxText(bytes);
+  if (/\.pdf$/i.test(name)) {
+    const text = pdfText(bytes);
+    if (!text) throw new Error('No selectable text was found in this PDF. Try a text PDF or paste the relevant dates into a text file.');
+    return text;
+  }
+  throw new Error('Supported files are TXT, Markdown, CSV, ICS, text PDFs, and DOCX.');
 }
 
 const clean = value => String(value ?? '').trim();
@@ -143,7 +198,7 @@ function validate(collection, input, db, existing = {}) {
     record.date = clean(record.date) || now.slice(0, 10);
     record.method = clean(record.method) || 'Other';
     record.notes = clean(record.notes);
-  } else if (collection === 'classes' || collection === 'homework') {
+  } else if (collection === 'classes' || collection === 'homework' || collection === 'events') {
     record.title = clean(record.title);
     if (!record.title) throw new Error('A title is required.');
     record.date = clean(record.date);
@@ -161,6 +216,11 @@ function validate(collection, input, db, existing = {}) {
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] !== 'api') return false;
+  if (parts[1] === 'materials' && parts[2] === 'extract' && req.method === 'POST') {
+    const input = await bodyJson(req, 16_000_000);
+    const extracted = extractMaterialText(input);
+    return send(res, 200, { fileName: String(input.fileName || ''), text: extracted }), true;
+  }
   const db = await readDb();
   if (parts[1] === 'integration' && req.method === 'GET') return send(res, 200, { icloudConfigured: Boolean(process.env.ICLOUD_CALENDAR_URL && process.env.ICLOUD_USERNAME && process.env.ICLOUD_APP_PASSWORD) }), true;
   if (parts.length === 1 && req.method === 'GET') return send(res, 200, { ...db, integrations: { icloud: Boolean(process.env.ICLOUD_CALENDAR_URL && process.env.ICLOUD_USERNAME && process.env.ICLOUD_APP_PASSWORD) } }), true;
@@ -193,7 +253,7 @@ async function api(req, res, url) {
     const record = validate(collection, input, db);
     db[collection].push(record);
     await writeDb(db);
-    if (['jobs', 'classes', 'homework'].includes(collection)) {
+    if (['jobs', 'classes', 'homework', 'events'].includes(collection)) {
       try { record.calendarSync = await syncCalendarRecord(record, collection); }
       catch (error) { record.calendarSync = { status: 'error', message: error.message }; }
       await writeDb(db);
@@ -206,7 +266,7 @@ async function api(req, res, url) {
     const record = validate(collection, await bodyJson(req), db, db[collection][index]);
     db[collection][index] = record;
     await writeDb(db);
-    if (['jobs', 'classes', 'homework'].includes(collection)) {
+    if (['jobs', 'classes', 'homework', 'events'].includes(collection)) {
       try { record.calendarSync = await syncCalendarRecord(record, collection); }
       catch (error) { record.calendarSync = { status: 'error', message: error.message }; }
       db[collection][index] = record;

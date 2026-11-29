@@ -81,3 +81,14 @@ Each iteration re-ran an API workflow with a new customer/quote/job/payment/clas
 
 - The initial GitHub connector content write returned 403, but the authenticated Git remote later accepted the push. Pushed commits through `88780b9` to `origin/main`; verified the repository README through the GitHub read API.
 - The Apple app-specific password remains unset locally, so CalDAV stays disabled until the user adds it to ignored `.env`.
+
+## City-first redesign and schedule uploads (2026-11-29)
+
+- Cycle 31: Rebuilt the primary screen as a full-page floating island map with 20 homes, roads, parks, seven service buildings, and six floating villager controls.
+- Cycle 32: Added Mayor Cleo as the master calendar doorway and implemented multi-format material intake with local date scanning, optional AI extraction, and an editable approval list.
+- Cycle 33: Connected approved classes, homework, and village events to the combined calendar and existing CalDAV sync path; included village events in `.ics` export and clash analysis.
+- Cycle 34: Verified desktop/mobile town rendering and Mayor Cleo's inspector in the browser; uploaded a synthetic two-date schedule and confirmed the review rows, then cancelled without creating records.
+- Cycle 35: `node --check` passed for app and server; `npm test`, 30-cycle `npm run test:sim`, `npm run test:icloud`, and `git diff --check` passed.
+- Production bundle attempt: `npm run build` could not start because Vite is not installed in this workspace (`vite` is not recognized); no registry install was attempted. The GitHub Actions workflow installs dependencies before building.
+- The 14-day simulation continues to run in headless API mode. Browser confirmation was a visual review of the local site, not a Playwright/WebGL test; the scene remains procedural CSS/isometric art.
+- Real iCloud writes still require the Apple app-specific password in the ignored local `.env`; no sample upload was sent to iCloud.
